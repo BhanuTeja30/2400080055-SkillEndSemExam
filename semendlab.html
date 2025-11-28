@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Events Portal</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    background: #f7f9fc;
+  }
+  h1 {
+    text-align: center;
+    color: #333;
+  }
+  .events-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+  .event-card {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .event-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  }
+  .event-title {
+    color: #2c3e50;
+    margin: 0 0 0.5rem 0;
+  }
+  .event-info {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+  }
+
+  /* Modal styles */
+  #modal {
+    display: none;
+    position: fixed;
+    inset:0;
+    background: rgba(0,0,0,0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  #modal.active {
+    display: flex;
+  }
+  #modal-content {
+    background: white;
+    border-radius: 16px;
+    padding: 2.5rem;
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    position: relative;
+  }
+  #modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1.5rem;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    cursor: pointer;
+    color: #999;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+  }
+  #modal-close:hover {
+    background: #f0f0f0;
+    color: #333;
+  }
+  #modal h2 {
+    margin: 0 0 1rem 0;
+    color: #2c3e50;
+    font-size: 2rem;
+  }
+  #modal p {
+    color: #555;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+    font-size: 1.1rem;
+  }
+  .modal-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .modal-details div {
+    color: #2c3e50;
+  }
+  .modal-label {
+    font-size: 0.9rem;
+    color: #7f8c8d;
+    margin-bottom: 0.25rem;
+  }
+  .modal-price {
+    font-weight: 600;
+    color: #27ae60;
+    font-size: 1.2rem;
+  }
+  .modal-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+  }
+  .btn-primary {
+    padding: 0.75rem 2rem;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-secondary {
+    padding: 0.75rem 2rem;
+    background: #ecf0f1;
+    color: #2c3e50;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<h1>Upcoming Events</h1>
+
+<div class="events-grid" id="eventsGrid">
+  <!-- Event cards will be inserted here by JS -->
+</div>
+
+<!-- Modal -->
+<div id="modal">
+  <div id="modal-content">
+    <button id="modal-close" aria-label="Close Modal">&times;</button>
+    <h2 id="modal-title"></h2>
+    <p id="modal-description"></p>
+    <div class="modal-details">
+      <div>
+        <div class="modal-label">Date & Time</div>
+        <div id="modal-date"></div>
+      </div>
+      <div>
+        <div class="modal-label">Location</div>
+        <div id="modal-location"></div>
+      </div>
+      <div>
+        <div class="modal-label">Price</div>
+        <div id="modal-price" class="modal-price"></div>
+      </div>
+    </div>
+    <div class="modal-buttons">
+      <button class="btn-primary">Register Now</button>
+      <button id="modal-close-btn" class="btn-secondary">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const events = [
+    { 
+      id: 1, 
+      title: "Tech Conference 2025", 
+      description: "Join industry leaders for cutting-edge discussions on AI, blockchain, and web3 technologies.",
+      date: "Dec 15, 2025 | 10:00 AM - 6:00 PM",
+      location: "Hyderabad Convention Centre",
+      price: "₹999"
+    },
+    { 
+      id: 2, 
+      title: "React Workshop", 
+      description: "Hands-on training with React Hooks, Next.js, and state management patterns.",
+      date: "Dec 20, 2025 | 9:00 AM - 5:00 PM",
+      location: "Bangalore Tech Park",
+      price: "₹499"
+    }
+  ];
+
+  const eventsGrid = document.getElementById('eventsGrid');
+  const modal = document.getElementById('modal');
+  const modalTitle = document.getElementById('modal-title');
+  const modalDescription = document.getElementById('modal-description');
+  const modalDate = document.getElementById('modal-date');
+  const modalLocation = document.getElementById('modal-location');
+  const modalPrice = document.getElementById('modal-price');
+  const modalClose = document.getElementById('modal-close');
+  const modalCloseBtn = document.getElementById('modal-close-btn');
+
+  // Render event cards
+  events.forEach(event => {
+    const card = document.createElement('div');
+    card.className = 'event-card';
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-pressed', 'false');
+    card.innerHTML = `
+      <h3 class="event-title">${event.title}</h3>
+      <div class="event-info">📅 ${event.date.split('|')[0].trim()}</div>
+      <div class="event-info">📍 ${event.location}</div>
+    `;
+    card.addEventListener('click', () => openModal(event));
+    card.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter' || e.key === ' ') openModal(event);
+    });
+    eventsGrid.appendChild(card);
+  });
+
+  function openModal(event) {
+    modalTitle.textContent = event.title;
+    modalDescription.textContent = event.description;
+    modalDate.textContent = event.date;
+    modalLocation.textContent = event.location;
+    modalPrice.textContent = event.price;
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden'; // prevent scrolling behind modal
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    document.body.style.overflow = ''; // restore scrolling
+  }
+
+  modalClose.addEventListener('click', closeModal);
+  modalCloseBtn.addEventListener('click', closeModal);
+
+  // Close modal on clicking outside content area
+  modal.addEventListener('click', (e) => {
+    if(e.target === modal) closeModal();
+  });
+
+  // Close modal on pressing Escape key
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+  });
+</script>
+
+</body>
+</html>
